@@ -528,6 +528,23 @@ func (c *Client) Upgrade(upgrader imap.ConnUpgrader) error {
 	return c.conn.Upgrade(upgrader)
 }
 
+func (c *Client) UpgradeWithCommand(cmdr imap.Commander, h responses.Handler, upgrader imap.ConnUpgrader) error {
+	return c.conn.Upgrade(func(conn net.Conn) (net.Conn, error) {
+		// Flag connection as in upgrading
+		c.upgrading = true
+		if status, err := c.execute(cmdr, nil); err != nil {
+			return nil, err
+		} else if err := status.Err(); err != nil {
+			return nil, err
+		}
+
+		// Wait for reader to block.
+		c.conn.WaitReady()
+		
+		return upgrader(conn)
+	})
+}
+
 // Writer returns the imap.Writer for this client's connection.
 //
 // This function should not be called directly, it must only be used by
