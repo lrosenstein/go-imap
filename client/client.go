@@ -152,7 +152,7 @@ func (c *Client) readOnce() (bool, error) {
 		return false, nil
 	} else if err != nil {
 		if imap.IsParseError(err) {
-			return true, err
+			return false, err
 		} else {
 			return false, err
 		}
